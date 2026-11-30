@@ -13,7 +13,6 @@ import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
@@ -96,6 +95,9 @@ public class CrashReportResponse extends SimpleResponse {
 
             logger.info("Crash report saved for user '{}': {}", username, filePath.toAbsolutePath());
 
+            // Send to the site in the background; problems there never affect the reply
+            crashComponent.forward(client, clientName, gameVersion, forgeVersion, timestamp, content, filePath);
+
             sendResult(new CrashReportRequestEvent(true, "Crash report saved successfully",
                 filePath.toAbsolutePath().toString()));
 
@@ -153,31 +155,8 @@ public class CrashReportResponse extends SimpleResponse {
     }
 
     private String enrichCrashReport(String originalContent, Client client) {
-        StringBuilder enriched = new StringBuilder();
-
-        // Додаємо метаінформацію
-        enriched.append("// Crash report submitted via GravitLauncher\n");
-        enriched.append("// Submitted by: ").append(client.username).append("\n");
-        enriched.append("// Client IP: ").append(client.ipAddress).append("\n");
-        enriched.append("// Submission time: ").append(LocalDateTime.now()).append("\n");
-        enriched.append("// Launcher version: ").append(server.config.projectName).append("\n");
-        if (filename != null) {
-            enriched.append("// Original filename: ").append(filename).append("\n");
-        }
-        if (gameVersion != null) {
-            enriched.append("// Game version: ").append(gameVersion).append("\n");
-        }
-        if (forgeVersion != null) {
-            enriched.append("// Forge version: ").append(forgeVersion).append("\n");
-        }
-        if (timestamp > 0) {
-            enriched.append("// Client-reported time: ").append(Instant.ofEpochMilli(timestamp)).append("\n");
-        }
-        enriched.append("\n");
-
-        // Додаємо оригінальний контент
-        enriched.append(originalContent);
-
-        return enriched.toString();
+        // CrashReportComponent.stripHeader removes this header again before sending to the site
+        return CrashReportComponent.withHeader(originalContent, client.username, client.ipAddress,
+                server.config.projectName, LocalDateTime.now(), filename, gameVersion, forgeVersion, timestamp);
     }
 }
