@@ -90,6 +90,9 @@ public class CrashReportResponse extends SimpleResponse {
 
             logger.info("Crash report saved for user '{}': {}", username, filePath);
 
+            // Send to the site in the background; problems there never affect the reply
+            crashComponent.forward(client, clientName, gameVersion, forgeVersion, timestamp, content, filePath);
+
             // Клієнту повертаємо лише відносний шлях, без структури каталогів сервера
             sendResult(new CrashReportRequestEvent(true, "Crash report saved successfully",
                 crashComponent.getCrashDir().relativize(filePath).toString()));
@@ -123,24 +126,9 @@ public class CrashReportResponse extends SimpleResponse {
         return String.format("crash-%s.txt", timestamp);
     }
     
-    private static String oneLine(String value) {
-        return value == null ? "" : value.replaceAll("[\\r\\n]", " ");
-    }
-
     private String enrichCrashReport(String originalContent, Client client) {
-        StringBuilder enriched = new StringBuilder();
-        
-        // Додаємо метаінформацію
-        enriched.append("// Crash report submitted via GravitLauncher\n");
-        enriched.append("// Submitted by: ").append(oneLine(client.username)).append("\n");
-        enriched.append("// Client IP: ").append(oneLine(client.ipAddress)).append("\n");
-        enriched.append("// Submission time: ").append(LocalDateTime.now()).append("\n");
-        enriched.append("// Launcher version: ").append(server.config.projectName).append("\n");
-        enriched.append("\n");
-        
-        // Додаємо оригінальний контент
-        enriched.append(originalContent);
-        
-        return enriched.toString();
+        // CrashReportComponent.stripHeader removes this header again before sending to the site
+        return CrashReportComponent.withHeader(originalContent, client.username, client.ipAddress,
+                server.config.projectName, LocalDateTime.now());
     }
 }
