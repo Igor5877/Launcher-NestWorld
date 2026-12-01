@@ -9,6 +9,8 @@ include 'ServerWrapper'
 include 'LaunchServer'
 include 'LaunchServer-IslandModule'
 include 'LaunchServer-AccessExportModule'
+include 'LaunchServer-CloudflarePurgeModule'
+include 'LaunchServer-ProfileModsModule'
 // 'modules' is a git submodule (see .gitmodules): a clone without --recursive must still be able to build the core
 if (file('modules').isDirectory()) {
     include 'modules'
